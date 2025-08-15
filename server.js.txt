@@ -1,0 +1,96 @@
+// server.js
+
+// 1. Import necessary libraries
+const express = require('express');
+const multer = require('multer');
+const path = require('path');
+const cors = require('cors');
+const qrcode = require('qrcode');
+const fs = require('fs');
+
+// 2. Initialize Express app
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// 3. Set up middleware
+app.use(cors()); // Allows requests from other origins (our frontend)
+app.use(express.static('public')); // Serves the frontend files (HTML, CSS, JS)
+
+// Ensure the uploads directory exists
+const uploadsDir = './uploads';
+if (!fs.existsSync(uploadsDir)){
+    fs.mkdirSync(uploadsDir);
+}
+
+// 4. Configure Multer for file storage
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, 'uploads/'); // Store files in the 'uploads' directory
+  },
+  filename: function (req, file, cb) {
+    // Create a unique filename to avoid overwrites
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const upload = multer({
+  storage: storage,
+  limits: { fileSize: 25 * 1024 * 1024 } // Set a file size limit (e.g., 25MB)
+}).single('myFile'); // 'myFile' is the name of the input field in the HTML form
+
+// 5. Create the file upload endpoint
+app.post('/upload', (req, res) => {
+  upload(req, res, (err) => {
+    if (err) {
+      console.error(err);
+      return res.status(500).json({ message: 'File upload failed.', error: err });
+    }
+    if (!req.file) {
+      return res.status(400).json({ message: 'No file was uploaded.' });
+    }
+
+    // Get the server's host URL (works for localhost and deployment)
+    const host = req.get('host');
+    const protocol = req.protocol;
+
+    // Create the full download link
+    const downloadLink = `${protocol}://${host}/download/${req.file.filename}`;
+
+    // Generate a QR code from the download link
+    qrcode.toDataURL(downloadLink, (err, qrCodeUrl) => {
+      if (err) {
+        console.error('QR Code generation failed:', err);
+        return res.status(500).json({ message: 'QR Code generation failed.' });
+      }
+
+      // Send the download link and QR code back to the frontend
+      res.status(200).json({
+        message: 'File uploaded successfully!',
+        downloadLink: downloadLink,
+        qrCode: qrCodeUrl
+      });
+    });
+  });
+});
+
+// 6. Create the file download endpoint
+app.get('/download/:filename', (req, res) => {
+  const filePath = path.join(__dirname, 'uploads', req.params.filename);
+
+  // Check if the file exists before sending
+  if (fs.existsSync(filePath)) {
+    res.download(filePath, (err) => {
+        if(err){
+            console.error("Error downloading file:", err);
+        }
+    }); // This prompts the user to save the file
+  } else {
+    res.status(404).send('File not found.');
+  }
+});
+
+// 7. Start the server
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
+});

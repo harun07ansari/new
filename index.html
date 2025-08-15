@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple File Transfer</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <div class="container">
+        <h1>Share a File</h1>
+        <p>Upload a file to generate a shareable link and QR code.</p>
+
+        <div class="upload-box">
+            <input type="file" id="fileInput" hidden/>
+            <button id="selectFileBtn">Select File</button>
+            <span id="fileName">No file chosen</span>
+        </div>
+        
+        <button id="uploadBtn" disabled>Upload</button>
+
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div id="result" class="hidden">
+            <h2>Success!</h2>
+            <p>Use the link or scan the QR code on another device.</p>
+            <input type="text" id="downloadLinkInput" readonly>
+            <button id="copyBtn">Copy Link</button>
+            <div id="qrcode"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
